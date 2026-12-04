@@ -1,0 +1,11 @@
+name: POC Target
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm Dispatch
+        run: echo "SUCCESS - Harmless test workflow dispatched"

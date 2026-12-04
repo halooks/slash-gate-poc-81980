@@ -1,0 +1,44 @@
+name: Slash Gate Reproduction
+on:
+  issue_comment:
+    types: [created]
+jobs:
+  slash-command:
+    if: github.event.comment.user.type == 'User' && github.event.comment.user.login != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    steps:
+      - name: Slash Command Dispatch
+        uses: peter-evans/slash-command-dispatch@40877f718dce0101edfc7aea2b3800cc192f9ed5
+        with:
+          token: ${{ secrets.TEST_PAT }}
+          commands: patch
+          permission: write
+          issue-type: pull-request
+      - name: Get PR Status
+        id: pr_status
+        if: startsWith(github.event.comment.body, '/patch')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number
+            });
+            core.setOutput('merged', String(pr.merged));
+      - name: Dispatch if Merged
+        if: steps.pr_status.outputs.merged == 'true' && startsWith(github.event.comment.body, '/patch')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'poc-target.yml',
+              ref: 'main'
+            });
+            core.notice('TEST: downstream workflow dispatched');
